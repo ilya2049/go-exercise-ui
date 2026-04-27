@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Train</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="fireSource"></div>
+  <div class="container">
+    <pre class="code"><code id="exerciseCode"></code></pre>
+    <div class="controls">
+      <input class="answer-input" list="answers" id="answerInput" type="text">
+      <datalist id="answers">
+        <option value="panic">
+        <option value="deadlock">
+        <option value="true">
+        <option value="false">
+      </datalist>
+      <button id="goExerciseButton" disabled="true">Go</button>
+    </div>
+  </div>  
+  <script src="exercise.js"></script>
+</body>
+</html>
