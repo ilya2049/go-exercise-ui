@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Training</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, monospace; background: #1e1e2e; min-height: 100vh; }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem; padding: 2rem; justify-content: center; }
+    nav button { padding: 0.75rem 1.5rem; font-size: 1.1rem; background: #313244; color: #cdd6f4; border: none; border-radius: 0.5rem; cursor: pointer; transition: 0.2s; }
+    nav button:hover { background: #45475a; transform: scale(1.02); }
+    .container { max-width: 800px; margin: 0 auto; padding: 2rem; }
+    .code { background: #11111b; padding: 1.5rem; border-radius: 0.75rem; overflow-x: auto; margin-bottom: 1.5rem; }
+    code { color: #a6e3a1; font-family: monospace; font-size: 0.9rem; white-space: pre-wrap; }
+    .controls { display: flex; gap: 1rem; align-items: center; }
+    .answer-input { flex: 1; padding: 0.75rem; font-size: 1rem; border: 2px solid #45475a; background: #1e1e2e; color: #cdd6f4; border-radius: 0.5rem; outline: none; }
+    .answer-input:focus { border-color: #89b4fa; }
+    button { padding: 0.75rem 1.5rem; font-size: 1rem; background: #89b4fa; color: #1e1e2e; border: none; border-radius: 0.5rem; cursor: pointer; font-weight: bold; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .wrong-answer { border-color: #f38ba8 !important; animation: shake 0.3s; }
+    .correct-answer { border-color: #a6e3a1 !important; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+    .fire { position: fixed; pointer-events: none; font-size: 20px; animation: rise 1s ease-out forwards; bottom: 0; z-index: 1000; }
+    @keyframes rise { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-100vh); } }
+    h2 { color: #cdd6f4; margin-bottom: 1rem; text-align: center; }
+    .back-btn { background: #f9e2af; margin-bottom: 1rem; display: inline-block; }
+    .loading { color: #cdd6f4; text-align: center; padding: 2rem; font-size: 1.2rem; }
+    .error { color: #f38ba8; text-align: center; padding: 2rem; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+let currentExerciseList = [];
+let currentIndex = 0;
+
+function createFire() {
+  const fire = document.createElement('div');
+  fire.className = 'fire';
+  fire.textContent = '🔥';
+  fire.style.left = Math.random() * 100 + 'vw';
+  fire.style.fontSize = (10 + Math.random() * 20) + 'px';
+  fire.style.animationDuration = (0.8 + Math.random() * 0.7) + 's';
+  document.body.appendChild(fire);
+  setTimeout(() => fire.remove(), 1000);
+}
+
+function burstFires(count = 25) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => createFire(), i * 30);
+  }
+}
+
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+function renderExercisePage() {
+  if (!currentExerciseList.length || currentIndex >= currentExerciseList.length) {
+    renderMenu();
+    return;
+  }
+  
+  const exercise = currentExerciseList[currentIndex];
+  const progress = `// Progress: ${currentIndex + 1}/${currentExerciseList.length}\n\n`;
+  const displayCode = progress + exercise.code;
+  
+  const html = `
+    <div class="container">
+      <button class="back-btn" id="backToMenuBtn">← Back to sections</button>
+      <div class="code">
+        <code>${escapeHtml(displayCode)}</code>
+      </div>
+      <div class="controls">
+        <input class="answer-input" list="answers" id="answerInput" type="text" placeholder="Your answer...">
+        <datalist id="answers">
+          <option value="panic">
+          <option value="deadlock">
+          <option value="true">
+          <option value="false">
+        </datalist>
+        <button id="goExerciseButton">Go</button>
+      </div>
+    </div>
+  `;
+  
+  document.getElementById('app').innerHTML = html;
+  
+  const answerInput = document.getElementById('answerInput');
+  const goBtn = document.getElementById('goExerciseButton');
+  const backBtn = document.getElementById('backToMenuBtn');
+  
+  backBtn.addEventListener('click', () => renderMenu());
+  
+  goBtn.addEventListener('click', () => {
+    if (answerInput.value != exercise.answer) {
+      answerInput.classList.add('wrong-answer');
+      return;
+    }
+    
+    answerInput.classList.add('correct-answer');
+    goBtn.disabled = true;
+    burstFires(25);
+    
+    setTimeout(() => {
+      currentIndex++;
+      if (currentIndex === currentExerciseList.length) {
+        renderMenu();
+      } else {
+        renderExercisePage();
+      }
+    }, 1200);
+  });
+  
+  answerInput.addEventListener('click', () => {
+    answerInput.classList.remove('wrong-answer', 'correct-answer');
+  });
+  
+  answerInput.focus();
+}
+
+function renderMenu() {
+  document.getElementById('app').innerHTML = `<div class="loading">Loading sections...</div>`;
+  
+  fetch('/api/sections')
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    })
+    .then(sections => {
+      const html = `
+        <nav id="menu">
+          ${sections.map(section => `<button class="section-btn" data-section="${escapeHtml(section)}">${escapeHtml(section)}</button>`).join('')}
+        </nav>
+      `;
+      document.getElementById('app').innerHTML = html;
+      
+      document.querySelectorAll('.section-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sectionName = btn.getAttribute('data-section');
+          loadSection(sectionName);
+        });
+      });
+    })
+    .catch(error => {
+      console.error('fetch sections:', error);
+      document.getElementById('app').innerHTML = `<div class="error">Error loading sections: ${error.message}</div>`;
+    });
+}
+
+function loadSection(section) {
+  document.getElementById('app').innerHTML = `<div class="loading">Loading exercises...</div>`;
+  
+  fetch(`/api/sections/${section}`)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    })
+    .then(data => {
+      currentExerciseList = shuffleArray([...data]);
+      currentIndex = 0;
+      renderExercisePage();
+    })
+    .catch(error => {
+      document.getElementById('app').innerHTML = `
+        <div class="container">
+          <div class="error">Error loading exercises: ${error.message}</div>
+          <button class="back-btn" id="backBtn">← Back to sections</button>
+        </div>
+      `;
+      document.getElementById('backBtn').addEventListener('click', () => renderMenu());
+    });
+}
+
+renderMenu();
+</script>
+</body>
+</html>

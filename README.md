@@ -1,13 +1,11 @@
-Сгенерировать статический контент из библиотеки заданий
+Установка
 
 ```
-export LIBDIR=path/to/lib
-make static
+go install
 ```
 
-Запустить сервер UI
+Запуск (в каталоги с заданиями)
 
-``` 
-export ADDR=9000
-make server
+```
+go-exercise-ui --addr=:9001
 ```
