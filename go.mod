@@ -1,4 +1,4 @@
-module go-exercise-ui
+module github.com/ilya2049/go-exercise-ui
 
 go 1.24.1
 

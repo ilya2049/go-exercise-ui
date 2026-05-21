@@ -1,7 +1,7 @@
 Установка
 
 ```
-go install
+go install github.com/ilya2049/go-exercise-ui@latest
 ```
 
 Запуск (в каталоги с заданиями)
